@@ -17,7 +17,7 @@ version: 2026-12-21
 读者在桌面上连续比较数字、模型标识符和百分比，也会在手机上查看结论；熟悉 API 术语；界面会出现中英文混排的标识符和原文。
 
 - [SHOULD] 中性工具感：表面、文字和边框只用零彩度灰阶 token；`--primary` 蓝色只出现在主要操作、焦点环、当前导航下划线、链接和置信度条上。（决策：突出检测任务，不复制已有产品界面。来源：项目初版设计决策。）
-- [MUST] 网站图标和顶栏品牌标识使用用户提供的透明底圆形侦探插画，保留原图构图和原色，不像素化。2048×2048px 透明主图放在 `web/public/branding/logo.png`；顶栏使用 `web/src/assets/branding/logo.webp`，显示为 32×32px，保留透明区域，不加底色或裁切。检测站和文档站使用同一份资源。（来源：2026-10-30 用户提供插画，要求透明底、网页图标和 README 居中大图。）
+- [MUST] 网站图标和顶栏品牌标识使用用户提供的透明底标志，保留原图构图和原色，不像素化。透明底方形主图放在 `web/public/branding/logo.png`（390×390px）；顶栏使用 `web/src/assets/branding/logo.webp`，显示为 32×32px，保留透明区域，不加底色或裁切；站点图标为同目录的 `favicon.ico`（64/48/32/16）、`favicon.png`（256×256）和 `apple-touch-icon.png`（180×180）。检测站和文档站使用同一份资源。（来源：2026-12-26 用户提供的透明底标志 PNG，369×390px。）
 - [MUST] 加载、等待和空状态继续使用 `PixelShader` 的像素效果，颜色取 muted-foreground。
 - [MUST] 动效是空间连续、无回弹的弹簧：卡片在原位伸缩，导航下划线和列表项平移到新位置。
 - [SHOULD] 工具页高度由内容决定，不放全屏宣传区或插画。（决策：这是工具页，不是营销页。来源：项目初版设计决策。）
@@ -251,7 +251,7 @@ version: 2026-12-21
 | 品牌标识 | `BrandIcon` | `web/src/components/brand-icon.tsx` | `Segmented` 选项、`ModelChip` | 已实现 |
 | 模型链接 | `ModelChip`（`id` `title`） | `web/src/components/model-chip.tsx` | 指向样本库详情的模型小方块：新增模型列表、最相近的指纹 | 已实现 |
 | 指纹色图 | `FingerprintPalette`（`cells` `label`）；`fp-result-palette` `fp-library-header` `fp-library-palette` | `web/src/components/fingerprint-palette.tsx`、`web/src/index.css` | 结果摘要卡片、样本库详情页头 | 已实现 |
-| 网站标识 | 透明插画、`fp-brand-mark` | `web/public/branding/logo.png`、`web/src/assets/branding/` | 网站图标、工具页和文档页顶栏 | 已实现 |
+| 网站标识 | 透明底标志、`fp-brand-mark` | `web/public/branding/logo.png`（390×390）、`web/src/assets/branding/`（`logo.webp` 128、`favicon.ico`、`favicon.png` 256、`apple-touch-icon.png` 180） | 网站图标、工具页和文档页顶栏 | 已实现 |
 | 浮层 | `Dialog` `DropdownMenu` `Tooltip` `Sonner` `toastWithStar`（`fp-star-toast`） `DisclaimerDialog` | `web/src/components/ui/`、`web/src/components/star-prompt.tsx`、`web/src/components/disclaimer-dialog.tsx` | 详情、菜单、提示、toast、首次访问须知 | 已实现 |
 | 数据反馈 | `Table` `Badge` `Empty` `Skeleton` `Alert`（`default` `warning` `destructive`） `Separator` | `web/src/components/ui/` | 表格、状态、空状态、警告 | 已实现 |
 | 工作台组件 | `SampleCard` `SampleStrip` `StateBadge` `toneClass` `ResultPanel` `ConfidenceBar` `AnimatedPercent` `ApiConfigPanel` `ProxySettings` `RecentModels` `ManualPoll` `PollModelPicker` | `web/src/components/` | 多卡片工作台 | 已实现 |
