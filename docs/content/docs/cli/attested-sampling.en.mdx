@@ -18,14 +18,14 @@ Every question asks for something like three hundred random integers from 1 to 3
 
 ## Four steps
 
-1. **Create a repository.** Open [this link](https://github.com/new?template_owner=Ikaleio&template_name=dubias-sampling&name=dubias-sampling&visibility=public) and select **Create repository**. You get a public repository that contains only the sampling workflow.
+1. **Create a repository.** Open [this link](https://github.com/new?template_owner=lerry903&template_name=dubias-sampling&name=dubias-sampling&visibility=public) and select **Create repository**. You get a public repository that contains only the sampling workflow.
 2. **Add your credentials.** Open **Settings → Secrets and variables → Actions → New repository secret**. If you have an API key, save it as `PROVIDER_KEY`. If the platform does not allow keys, see [Sign in with GitHub](#github-sign-in).
 3. **Run it.** Open **Actions → Sample for Dubias → Run workflow**. Choose the platform, enter the model, and leave the rest empty. A run usually takes between a few minutes and a quarter of an hour. Slow models need longer, but never more than two hours.
 4. **Submit it.** Open the **Summary** of the run, select **Submit this run to Dubias**, and follow GitHub's prompts to open a pull request.
 
 Keep the run after you submit it, because we download the result from there. GitHub keeps it for 90 days by default.
 
-To contribute again, use the same repository and start at step 3. First compare your `sample.yml` with [the template](https://github.com/Ikaleio/dubias-sampling/blob/main/.github/workflows/sample.yml). If the `uses:` line is different, copy it over.
+To contribute again, use the same repository and start at step 3. First compare your `sample.yml` with [the template](https://github.com/lerry903/dubias-sampling/blob/main/.github/workflows/sample.yml). If the `uses:` line is different, copy it over.
 
 ## Platform and model
 
@@ -119,10 +119,10 @@ Rate limits, lost connections and overloads are retried automatically, up to fiv
 | `Missing secret …` | A secret is missing or its name is misspelled. |
 | `… sign-in failed` | The platform did not recognize your repository. Check the audience and the repository name. For Claude and Azure, check that the subject is exactly the one shown under **Annotations**. For Claude, the [History](https://platform.claude.com/keys/workload-identity?tab=history) tab in the Console shows the exact reason. |
 | `HTTP 403` or `HTTP 404` | The sign-in worked, but the account cannot use this model. The platform's own message follows. Check the project's access and the model ID. |
-| `No trusted OpenRouter provider …` | This vendor is not registered yet. [Open an issue](https://github.com/Ikaleio/dubias/issues) and we will add it. |
+| `No trusted OpenRouter provider …` | This vendor is not registered yet. [Open an issue](https://github.com/lerry903/dubias/issues) and we will add it. |
 | `You entered …, but the platform answered as …` | You entered an alias. Enter the ID that the platform reports. |
 
-For anything else, [open an issue](https://github.com/Ikaleio/dubias/issues) and include the link to the run.
+For anything else, [open an issue](https://github.com/lerry903/dubias/issues) and include the link to the run.
 
 ## What becomes public
 

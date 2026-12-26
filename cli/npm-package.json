@@ -3,13 +3,13 @@
   "description": "Model fingerprint detection and reference collection with a live terminal interface",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://lm.ikale.io",
+  "homepage": "https://lm.smartxai.cn",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ikaleio/dubias.git"
+    "url": "git+https://github.com/lerry903/dubias.git"
   },
   "bugs": {
-    "url": "https://github.com/Ikaleio/dubias/issues"
+    "url": "https://github.com/lerry903/dubias/issues"
   },
   "bin": {
     "fpd": "bin/fpd.js"

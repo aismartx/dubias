@@ -7,7 +7,7 @@ export function DetectorCard({ host }: { host: string }) {
   return (
     <div className="dark" tw="relative flex flex-col w-full h-full bg-fd-background text-fd-foreground">
       <div tw="absolute flex" style={{ top: 58, left: 68 }}>
-        <Brand avatar={avatar} byline="by Ikaleio" scale={2} />
+        <Brand avatar={avatar} byline="by lerry903" scale={2} />
       </div>
       <div tw="absolute flex flex-col" style={{ top: 174, left: 68, width: 564 }}>
         {title.map(line => (

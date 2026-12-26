@@ -4,7 +4,7 @@ import { trackEvent } from '@/lib/telemetry'
 /** Sponsor copy stays as the sponsor wrote it, in every interface language. */
 const SPONSOR = {
   text: 'ISIF.NET 🇭🇰🇯🇵🇸🇬🇰🇷🇺🇸大陆优化服务器 年付36欧起',
-  href: 'https://cloud.isif.net/login?affiliation_code=lmfpd',
+  href: 'https://cloud.isif.net/login?affiliation_code=smartxai',
 }
 
 type SponsorSlot = 'promo' | 'result'

@@ -1,0 +1,49 @@
+# systemd unit for the self-hosted Dubias API proxy.
+#
+# Install as /etc/systemd/system/lmfpd-proxy.service after replacing the two paths below, then:
+#
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lmfpd-proxy
+#   systemctl status lmfpd-proxy
+#   curl -sS http://127.0.0.1:8787/api/proxy
+#
+# `/opt/lmfpd/proxy-server.mjs` is the bundle from `bun run build:server`. The service creates no state, so a
+# deployment is: overwrite that file, then `sudo systemctl restart lmfpd-proxy`. `HOST` and `PORT` must match the
+# `upstream` in `deploy/nginx.conf`; `ALLOWED_ORIGINS` lists the origins allowed to call the proxy from a browser.
+
+[Unit]
+Description=Dubias same-origin API proxy (/api/proxy)
+Documentation=https://lm.smartxai.cn/docs/deployment
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lmfpd
+Group=lmfpd
+WorkingDirectory=/opt/lmfpd
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+Environment=ALLOWED_ORIGINS=https://lm.smartxai.cn
+ExecStart=/usr/bin/node /opt/lmfpd/proxy-server.mjs
+Restart=on-failure
+RestartSec=2
+
+# The proxy only reads its script and talks to the upstream API over HTTPS.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictSUIDSGID=true
+MemoryMax=512M
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lmfpd-proxy
+
+[Install]
+WantedBy=multi-user.target

@@ -13,6 +13,7 @@ With the connection mode set to this site's proxy (or Auto when a direct call is
 | `worker/main.js` | The proxy implementation. It can also be deployed on its own as a Cloudflare Worker |
 | `api/proxy.ts` | Vercel Function, Cloudflare Pages Worker, and standalone proxy Worker |
 | `web/scripts/vite-proxy.ts` | Vite dev and preview servers |
+| `deploy/proxy-server.ts` | The Node service for a self-hosted server, see [Your own server](#your-own-server-nginx--node) |
 
 ## Cloudflare Pages
 
@@ -39,13 +40,13 @@ The build compiles `api/proxy.ts` to `web/dist/_worker.js` for Cloudflare Pages 
 
 ### Bind the custom domain [step]
 
-First bind `lm.ikale.io` in the Pages project, then confirm that Cloudflare DNS points to the `*.pages.dev` host name of the project. Stop the automatic deployment of the old site only after the static assets on the Pages URL, the JSON/SSE relay of `/api/proxy`, and the custom domain all pass.
+First bind `lm.smartxai.cn` in the Pages project, then confirm that Cloudflare DNS points to the `*.pages.dev` host name of the project. Stop the automatic deployment of the old site only after the static assets on the Pages URL, the JSON/SSE relay of `/api/proxy`, and the custom domain all pass.
 
-The `/api/proxy` path of the custom domain `lm.ikale.io` is served by the [proxy Worker route](#proxy-worker-route) below. The Pages Worker serves only `*.pages.dev` and preview deployments.
+The `/api/proxy` path of the custom domain `lm.smartxai.cn` is served by the [proxy Worker route](#proxy-worker-route) below. The Pages Worker serves only `*.pages.dev` and preview deployments.
 
 ### Proxy Worker route [step]
 
-`wrangler.proxy.jsonc` deploys `api/proxy.ts` as the Worker `lm-fingerpoint-proxy` and binds the route `lm.ikale.io/api/proxy`. Worker routes run before Pages, so this path never reaches the Pages Worker.
+`wrangler.proxy.jsonc` deploys `api/proxy.ts` as the Worker `lm-fingerpoint-proxy` and binds the route `lm.smartxai.cn/api/proxy`. Worker routes run before Pages, so this path never reaches the Pages Worker.
 
 The custom domain does not use the Pages Worker because it treats Pages as an origin. Cloudflare replaces a 502 from the origin with its own error page, so the client never sees the upstream's error message. The custom domain also waits at most 100 seconds for the origin's response headers and then returns 524. A Worker route builds the response itself and skips this origin layer.
 
@@ -75,6 +76,80 @@ GitHub Pages has no server functions, so this site's proxy `/api/proxy` does not
 
 `vercel.json` runs `bun run vercel-build` and outputs `web/dist`. This command removes the Cloudflare-specific `_worker.js`. Vercel loads `api/proxy.ts` directly as the same-origin proxy, which runs for at most 300 seconds and supports cancellation.
 
+## Your own server (Nginx + Node)
+
+Without a hosting platform, Nginx serves the static output of `bun run build` and a long-running Node process handles `/api/proxy`. The repository ships three files:
+
+| File | Purpose |
+| --- | --- |
+| `deploy/proxy-server.ts` | The Node proxy service, reusing `proxyRequest` from `worker/main.js`; `bun run build:server` bundles it to `dist/server/proxy-server.mjs` |
+| `deploy/nginx.conf` | Nginx template for the site and the `/api/proxy` reverse proxy |
+| `deploy/lmfpd-proxy.service` | systemd unit template for the proxy service |
+
+### Prepare the server [step]
+
+Install Nginx and Node 22 or later, then create a system user that cannot log in and the site directories:
+
+```sh
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin lmfpd
+sudo mkdir -p /opt/lmfpd /var/www/lm.smartxai.cn /var/www/certbot
+```
+
+### Build and upload [step]
+
+Run `bun run build` locally, then `bun run build:server`, and upload the output:
+
+| Output | Goes to |
+| --- | --- |
+| `web/dist/` | `/var/www/lm.smartxai.cn/`, including `docs/` and `data/` |
+| `dist/server/proxy-server.mjs` | `/opt/lmfpd/proxy-server.mjs` |
+
+```sh
+rsync -a --delete web/dist/ user@host:/var/www/lm.smartxai.cn/
+rsync -a dist/server/proxy-server.mjs user@host:/opt/lmfpd/
+```
+
+Only Cloudflare Pages uses `web/dist/_worker.js`; on a self-hosted server it is just a static file you can delete.
+
+### Install the proxy service [step]
+
+Adjust `HOST`, `PORT`, and `ALLOWED_ORIGINS` in the unit as needed (same-origin calls need no `ALLOWED_ORIGINS`), then install and start it:
+
+```sh
+sudo install -m 644 deploy/lmfpd-proxy.service /etc/systemd/system/lmfpd-proxy.service
+sudo systemctl daemon-reload && sudo systemctl enable --now lmfpd-proxy
+curl -sS http://127.0.0.1:8787/api/proxy   # Answers {"service":"dubias-api-proxy",…}
+```
+
+The proxy listens on the loopback address only and is never exposed directly. It writes no state, and its logs go to journald, where `journalctl -u lmfpd-proxy` reads them.
+
+### Install the Nginx configuration [step]
+
+Set the site root, the certificate paths, and the `upstream` port in `deploy/nginx.conf` to your values, then place it at `/etc/nginx/sites-available/lm.smartxai.cn` and enable it:
+
+```sh
+sudo ln -s /etc/nginx/sites-available/lm.smartxai.cn /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Issue the certificate with `sudo certbot --nginx -d lm.smartxai.cn`; it writes the paths the template expects. The configuration mirrors `web/public/_headers`: `/assets/*`, `/data/chunks/*`, and `/docs/assets/*` are cached for a year and marked `immutable`, while `index.html`, `/data/manifest.json`, and `/data/bundle.json` revalidate every time. `error_page 404` makes a missing chunk a real 404 instead of a 200 HTML page, which is what makes the one-year cache safe.
+
+<Callout type="warn" title="Do not cache /api/proxy">
+  Proxy responses already carry `Cache-Control: no-store`; do not add a cache rule for `/api/proxy`, and do not turn on `proxy_buffering` in Nginx, or streamed answers are buffered. The template disables buffering and sets the read timeout above the proxy's own 250-second upstream timeout.
+</Callout>
+
+### Verify [step]
+
+Confirm each item: `/` opens the detection website, `/docs` opens the docs, `/data/manifest.json` returns the data manifest, model listing and one detection work under Connection → This site's proxy, and `/api/proxy` streams in the browser developer tools.
+
+### Update [step]
+
+Run `bun run build` again and overwrite `/var/www/lm.smartxai.cn/`; it takes effect at once because `index.html` is not cached and everything else has a hashed file name. When `worker/main.js` changed, also run `bun run build:server`, upload the new `proxy-server.mjs`, then `sudo systemctl restart lmfpd-proxy`.
+
+### Other release targets [step]
+
+The CLI, the SDKs, and the data package do not go through this server; each goes to its own registry. `.github/workflows/publish-cli.yml` publishes `lmfpd` to npm when `cli/`, `shared/`, or the data files change; `publish-sdk.yml` publishes `lmfpd-sdk` (npm) and `lmfpd` (crates.io and PyPI) and tags the Go module when an `sdk/vX.Y.Z` tag is pushed; `publish-data.yml` publishes `lmfpd-data` to npm when the data changes. The first default data source of the SDKs and the data package is `https://lm.smartxai.cn/data/`, so this server is also their data source and needs no separate mirror.
+
 ## Docs site
 
 The docs live in `docs/`. They are a React Router SPA, and every page is prerendered at build time:
@@ -85,4 +160,4 @@ The docs live in `docs/`. They are a React Router SPA, and every page is prerend
 - The detector home page uses one English Open Graph and X card at `/docs/og/detector.png` across all interface languages. The search description remains in Chinese.
 - The static search index `api/search`, plus `llms.txt` and `llms-full.txt`.
 
-`DOCS_BASE` sets the path prefix of the docs. The default is `/docs`, and every path above starts with it. `SITE_ORIGIN` is the public origin of the docs and the detection website, `https://lm.ikale.io` by default, used for absolute URLs in the Open Graph tags of both and in the Markdown versions; set it to the deployment's own origin when you deploy elsewhere, such as Vercel, a Pages preview, or a fork. For local development, use `bun run dev:docs`. To build the docs alone, use `bun run --cwd docs build`.
+`DOCS_BASE` sets the path prefix of the docs. The default is `/docs`, and every path above starts with it. `SITE_ORIGIN` is the public origin of the docs and the detection website, `https://lm.smartxai.cn` by default, used for absolute URLs in the Open Graph tags of both and in the Markdown versions; set it to the deployment's own origin when you deploy elsewhere, such as Vercel, a Pages preview, or a fork. For local development, use `bun run dev:docs`. To build the docs alone, use `bun run --cwd docs build`.

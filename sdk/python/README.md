@@ -3,7 +3,7 @@
 Language-model fingerprint detection: score saved replies against the lmfpd reference bank, generate challenge
 prompts, and run one live detection round against an OpenAI, Anthropic, or Gemini API.
 
-Documentation: https://lm.ikale.io/docs/en/sdk
+Documentation: https://lm.smartxai.cn/docs/en/sdk
 
 ## Install and build
 
@@ -21,7 +21,7 @@ Python 3.10 or newer. It uses `httpx` (with SOCKS support) and NumPy, including 
 - **Local directory:** a single `source` that is not an `http://` or `https://` URL is a directory holding
   `unified_bank.json` and `shared_detector.bin` (for example `projects/data`). It is read as is, with no cache and no
   network.
-- **URLs:** sources are tried in order: `https://lm.ikale.io/data/`, then the mainland-China mirror
+- **URLs:** sources are tried in order: `https://lm.smartxai.cn/data/`, then the mainland-China mirror
   `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`. Only `bundle.json` and the detector are downloaded (about
   7.5 MB compressed, 12.5 MB uncompressed). Files are not checksum-verified.
 - **Cache:** one file, `cache`, defaulting to `<OS cache dir>/lmfpd/data.bin` (`$XDG_CACHE_HOME`,

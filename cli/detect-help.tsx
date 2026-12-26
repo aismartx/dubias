@@ -61,7 +61,7 @@ const examples = [
 ] as const
 
 export function StarNote() {
-  return <Text dimColor><Text color="yellow">★</Text> Like Dubias? Star it on GitHub: {terminalLink('github.com/Ikaleio/dubias', 'https://github.com/Ikaleio/dubias', { fallback: false })}</Text>
+  return <Text dimColor><Text color="yellow">★</Text> Like Dubias? Star it on GitHub: {terminalLink('github.com/lerry903/dubias', 'https://github.com/lerry903/dubias', { fallback: false })}</Text>
 }
 
 function Help() {
@@ -70,7 +70,7 @@ function Help() {
   const narrow = width < 65
   return <Box flexDirection="column" width={width} paddingX={1}>
     <Box borderStyle="round" borderColor="cyan" paddingX={1} flexDirection="column">
-      <Text><Text bold color="cyan">Dubias</Text> / MODEL FINGERPRINT DETECTOR (<Text color="cyan">{terminalLink('lm.ikale.io', 'https://lm.ikale.io', { fallback: false })}</Text>)</Text>
+      <Text><Text bold color="cyan">Dubias</Text> / MODEL FINGERPRINT DETECTOR (<Text color="cyan">{terminalLink('lm.smartxai.cn', 'https://lm.smartxai.cn', { fallback: false })}</Text>)</Text>
       <Text dimColor>Model fingerprint detection and standalone tokenizer probing.</Text>
     </Box>
     <Box flexDirection="column" marginTop={1}>

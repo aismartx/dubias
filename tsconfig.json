@@ -29,6 +29,7 @@
     "web/vite.config.ts",
     "worker",
     "api",
+    "deploy",
     "offline",
     "shared",
     "cli",

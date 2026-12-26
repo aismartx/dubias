@@ -13,6 +13,7 @@ icon: Cloud
 | `worker/main.js` | 代理实现，也可以单独部署为 Cloudflare Worker |
 | `api/proxy.ts` | Vercel Function、Cloudflare Pages Worker 和独立代理 Worker |
 | `web/scripts/vite-proxy.ts` | Vite 开发与预览服务器 |
+| `deploy/proxy-server.ts` | 自有服务器上的 Node 服务，见[自有服务器](#自有服务器nginx--node) |
 
 ## Cloudflare Pages
 
@@ -39,13 +40,13 @@ Pages 项目使用仓库根目录作为根目录，通过 Git 集成部署：
 
 ### 绑定自定义域 [step]
 
-先在 Pages 项目中绑定 `lm.ikale.io`，再确认 Cloudflare DNS 指向该项目的 `*.pages.dev` 主机名。只有 Pages URL 的静态资源、`/api/proxy` 的 JSON/SSE 转发和自定义域都通过后，才能停止旧站点的自动部署。
+先在 Pages 项目中绑定 `lm.smartxai.cn`，再确认 Cloudflare DNS 指向该项目的 `*.pages.dev` 主机名。只有 Pages URL 的静态资源、`/api/proxy` 的 JSON/SSE 转发和自定义域都通过后，才能停止旧站点的自动部署。
 
-自定义域 `lm.ikale.io` 的 `/api/proxy` 由下文的[代理 Worker 路由](#代理-worker-路由)处理。Pages Worker 只服务 `*.pages.dev` 和预览部署。
+自定义域 `lm.smartxai.cn` 的 `/api/proxy` 由下文的[代理 Worker 路由](#代理-worker-路由)处理。Pages Worker 只服务 `*.pages.dev` 和预览部署。
 
 ### 代理 Worker 路由 [step]
 
-`wrangler.proxy.jsonc` 把 `api/proxy.ts` 部署为 Worker `lm-fingerpoint-proxy`，并绑定路由 `lm.ikale.io/api/proxy`。Worker 路由先于 Pages 执行，所以该路径不会进入 Pages Worker。
+`wrangler.proxy.jsonc` 把 `api/proxy.ts` 部署为 Worker `lm-fingerpoint-proxy`，并绑定路由 `lm.smartxai.cn/api/proxy`。Worker 路由先于 Pages 执行，所以该路径不会进入 Pages Worker。
 
 不在自定义域上使用 Pages Worker 的原因：自定义域把 Pages 当作源站。Cloudflare 会把源站返回的 502 替换成自己的错误页，客户端因此收不到上游的错误信息。另外，自定义域等待源站响应头最多 100 秒，超时返回 524。Worker 路由由 Worker 直接生成响应，不经过这一层源站代理。
 
@@ -75,6 +76,80 @@ GitHub Pages 没有服务器函数，也就没有本站代理 `/api/proxy`：连
 
 `vercel.json` 用 `bun run vercel-build` 构建，输出 `web/dist`。该命令移除 Cloudflare 专用的 `_worker.js`。Vercel 直接加载 `api/proxy.ts` 作为同源代理，最长运行 300 秒并支持取消。
 
+## 自有服务器（Nginx + Node）
+
+不用托管平台时，`bun run build` 的静态产物由 Nginx 托管，`/api/proxy` 交给一个 Node 常驻进程。仓库提供三个文件：
+
+| 文件 | 用途 |
+| --- | --- |
+| `deploy/proxy-server.ts` | Node 代理服务，复用 `worker/main.js` 的 `proxyRequest`；`bun run build:server` 打包为 `dist/server/proxy-server.mjs` |
+| `deploy/nginx.conf` | 站点与 `/api/proxy` 反向代理的 Nginx 配置模板 |
+| `deploy/lmfpd-proxy.service` | 代理服务的 systemd 单元模板 |
+
+### 准备服务器 [step]
+
+装上 Nginx 和 Node 22 以上版本，建一个不登录的系统用户和站点目录：
+
+```sh
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin lmfpd
+sudo mkdir -p /opt/lmfpd /var/www/lm.smartxai.cn /var/www/certbot
+```
+
+### 构建并上传 [step]
+
+本地运行 `bun run build`，再运行 `bun run build:server`，然后上传产物：
+
+| 产出 | 放到 |
+| --- | --- |
+| `web/dist/` | `/var/www/lm.smartxai.cn/`，含 `docs/` 与 `data/` |
+| `dist/server/proxy-server.mjs` | `/opt/lmfpd/proxy-server.mjs` |
+
+```sh
+rsync -a --delete web/dist/ user@host:/var/www/lm.smartxai.cn/
+rsync -a dist/server/proxy-server.mjs user@host:/opt/lmfpd/
+```
+
+`web/dist/_worker.js` 只给 Cloudflare Pages 用，自建部署里它是普通静态文件，可以删掉。
+
+### 安装代理服务 [step]
+
+按需要改单元里的 `HOST`、`PORT` 和 `ALLOWED_ORIGINS`（同源调用不需要 `ALLOWED_ORIGINS`），再安装并启动：
+
+```sh
+sudo install -m 644 deploy/lmfpd-proxy.service /etc/systemd/system/lmfpd-proxy.service
+sudo systemctl daemon-reload && sudo systemctl enable --now lmfpd-proxy
+curl -sS http://127.0.0.1:8787/api/proxy   # 应返回 {"service":"dubias-api-proxy",…}
+```
+
+代理只监听回环地址，不直接对外。它不写入任何状态，日志进 journald，可用 `journalctl -u lmfpd-proxy` 查看。
+
+### 安装 Nginx 配置 [step]
+
+把 `deploy/nginx.conf` 里的站点根目录、证书路径和 `upstream` 端口改成实际值，放到 `/etc/nginx/sites-available/lm.smartxai.cn` 并启用：
+
+```sh
+sudo ln -s /etc/nginx/sites-available/lm.smartxai.cn /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+证书用 `sudo certbot --nginx -d lm.smartxai.cn` 签发，它写入的路径与模板一致。Nginx 配置复刻了 `web/public/_headers` 的缓存规则：`/assets/*`、`/data/chunks/*`、`/docs/assets/*` 缓存一年并标记 `immutable`，`index.html`、`/data/manifest.json` 和 `/data/bundle.json` 每次重新校验。`error_page 404` 让缺失的分段返回真正的 404，而不是状态 200 的 HTML，这是一年缓存安全的前提。
+
+<Callout type="warn" title="不要缓存 /api/proxy">
+  代理响应已带 `Cache-Control: no-store`；不要再为 `/api/proxy` 添加缓存规则，也不要打开 Nginx 的 `proxy_buffering`，否则流式回答会被缓冲。模板已关闭缓冲，并把读超时设在代理自己 250 秒上游超时之上。
+</Callout>
+
+### 校验 [step]
+
+逐项确认：`/` 打开检测网站、`/docs` 打开文档、`/data/manifest.json` 返回数据清单、网页“连接方式 → 本站代理”下模型列表与一次检测可用、浏览器开发者工具里 `/api/proxy` 是流式返回。
+
+### 更新 [step]
+
+重新 `bun run build` 并覆盖 `/var/www/lm.smartxai.cn/`，立即生效，因为 `index.html` 不缓存、其余是哈希文件名。`worker/main.js` 有改动时，另外运行 `bun run build:server`，上传新的 `proxy-server.mjs`，再 `sudo systemctl restart lmfpd-proxy`。
+
+### 其他发布目标 [step]
+
+CLI、SDK 和数据包不经过这台服务器，各自发到注册中心：`.github/workflows/publish-cli.yml` 在 `cli/`、`shared/` 或数据文件变化时把 `lmfpd` 发到 npm；`publish-sdk.yml` 在推送 `sdk/vX.Y.Z` 标签时发布 `lmfpd-sdk`（npm）、`lmfpd`（crates.io 与 PyPI）并给 Go 模块打标签；`publish-data.yml` 在数据变化时把 `lmfpd-data` 发到 npm。SDK 与数据包的默认数据源第一项就是 `https://lm.smartxai.cn/data/`，所以这台服务器同时就是 SDK 的数据源，不必另建镜像。
+
 ## 文档站
 
 文档位于 `docs/`，是 React Router 的 SPA，所有页面在构建时预渲染：
@@ -85,4 +160,4 @@ GitHub Pages 没有服务器函数，也就没有本站代理 `/api/proxy`：连
 - 检测站首页的 Open Graph 和 X 分享卡片统一使用英文，图片位于 `/docs/og/detector.png`。界面语言不影响分享卡片，搜索摘要保持中文。
 - 静态搜索索引 `api/search`，以及 `llms.txt` 与 `llms-full.txt`。
 
-`DOCS_BASE` 决定文档的路径前缀，默认 `/docs`；上面的路径都以它开头。`SITE_ORIGIN` 是文档和检测网站的公开来源，默认 `https://lm.ikale.io`，用于两者的 Open Graph 标签和 Markdown 版本里的绝对网址；部署到其他域名（Vercel、Pages 预览或分支站点）时设为该域名的来源。本地开发用 `bun run dev:docs`，单独构建用 `bun run --cwd docs build`。
+`DOCS_BASE` 决定文档的路径前缀，默认 `/docs`；上面的路径都以它开头。`SITE_ORIGIN` 是文档和检测网站的公开来源，默认 `https://lm.smartxai.cn`，用于两者的 Open Graph 标签和 Markdown 版本里的绝对网址；部署到其他域名（Vercel、Pages 预览或分支站点）时设为该域名的来源。本地开发用 `bun run dev:docs`，单独构建用 `bun run --cwd docs build`。

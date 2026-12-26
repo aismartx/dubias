@@ -18,14 +18,14 @@ icon: HandHelping
 
 ## 四步完成
 
-1. **建仓库。** 打开[这个链接](https://github.com/new?template_owner=Ikaleio&template_name=dubias-sampling&name=dubias-sampling&visibility=public)，点 **Create repository**。你会得到一个公开仓库，里面只有采样流程。
+1. **建仓库。** 打开[这个链接](https://github.com/new?template_owner=lerry903&template_name=dubias-sampling&name=dubias-sampling&visibility=public)，点 **Create repository**。你会得到一个公开仓库，里面只有采样流程。
 2. **放凭证。** 打开 **Settings → Secrets and variables → Actions → New repository secret**。有 API Key 就新建一个 `PROVIDER_KEY`。平台不允许用 Key 的，看下面的[不用 API Key](#github-sign-in)。
 3. **运行。** 打开 **Actions → Sample for Dubias → Run workflow**，选平台，填型号，其余留空。一般几分钟到十几分钟跑完，慢的模型会更久，最多不到两小时。
 4. **提交。** 打开这次运行的 **Summary**，点 **Submit this run to Dubias**，按 GitHub 的提示发 PR。
 
 提交后请保留这次运行，审核时要从里面下载结果。GitHub 默认保留 90 天。
 
-再次贡献不用重新建仓库，直接从第 3 步开始。运行前看一眼[模板](https://github.com/Ikaleio/dubias-sampling/blob/main/.github/workflows/sample.yml)，如果 `uses:` 那一行和你的不一样，把它复制过来。
+再次贡献不用重新建仓库，直接从第 3 步开始。运行前看一眼[模板](https://github.com/lerry903/dubias-sampling/blob/main/.github/workflows/sample.yml)，如果 `uses:` 那一行和你的不一样，把它复制过来。
 
 ## 平台和型号怎么填
 
@@ -119,10 +119,10 @@ Azure 用 Key 时也要存 `AZURE_RESOURCE`，再加上 `PROVIDER_KEY`。
 | `Missing secret …` | 少了一个 Secret，或者名字写错了。 |
 | `… sign-in failed` | 平台没认出你的仓库。检查 Audience，再检查仓库名；Claude 和 Azure 检查 Subject 是不是和 **Annotations** 里显示的完全一样。Claude 可以在 Console 的 [History](https://platform.claude.com/keys/workload-identity?tab=history) 里看到具体原因。 |
 | `HTTP 403` 或 `HTTP 404` | 登录成功了，但账号用不了这个模型。后面跟着平台返回的原话，按它说的检查项目权限和型号。 |
-| `No trusted OpenRouter provider …` | 这家厂商还没登记，[提 Issue](https://github.com/Ikaleio/dubias/issues) 让我们加上。 |
+| `No trusted OpenRouter provider …` | 这家厂商还没登记，[提 Issue](https://github.com/lerry903/dubias/issues) 让我们加上。 |
 | `You entered …, but the platform answered as …` | 型号填的是别名。改填平台报出来的那个 ID。 |
 
-其他问题请带上运行链接[提 Issue](https://github.com/Ikaleio/dubias/issues)。
+其他问题请带上运行链接[提 Issue](https://github.com/lerry903/dubias/issues)。
 
 ## 哪些内容会公开
 
